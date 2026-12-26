@@ -1,0 +1,42 @@
+{
+  "name": "nsh-dev-guide-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "按 Native Shell (NSH) 设计指南与编码指南提供开发指导与脚本/样例测试审计的 MCP 工具",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "nsh-dev-guide-mcp": "./src/cli.mjs"
+  },
+  "scripts": {
+    "mcp": "node src/mcp-server.mjs",
+    "test": "node --test --test-force-exit tests/unit/*.test.mjs tests/integration/*.test.mjs",
+    "sync:guides": "node scripts/sync-guides.mjs",
+    "setup:dsh": "node scripts/setup-dsh-bundle.mjs"
+  },
+  "dependencies": {
+    "@lezer/rust": "1.0.3",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "typescript": "5.9.3"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flyingludens/nsh-dev-guide-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/flyingludens/nsh-dev-guide-mcp/issues"
+  },
+  "homepage": "https://github.com/flyingludens/nsh-dev-guide-mcp#readme",
+  "keywords": [
+    "mcp",
+    "nsh",
+    "native-shell",
+    "design-guidelines",
+    "code-review",
+    "audit",
+    "model-context-protocol"
+  ]
+}

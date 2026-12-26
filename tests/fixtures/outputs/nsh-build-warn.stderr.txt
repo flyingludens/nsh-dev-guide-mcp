@@ -1,0 +1,2 @@
+warn Bad.tsx:2:30: Destructured takes its props apart (`{ title }`): each is read once, when Destructured runs, and does not follow changes; take `props` and read `props.title` where it is used (`split(props, [...])` to pass the rest on)
+✓ Built EntryBad.tsx into .nsh/audit-build-check (757 B js, 1.3 KB bytecode, 35ms)

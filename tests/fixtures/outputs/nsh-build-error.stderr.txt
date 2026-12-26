@@ -1,0 +1,9 @@
+error building EntryFatal.tsx failed
+EntryFatal.tsx
+
+  x text in <View> is not shown: text shows in a <Text> (`<Text>loose</Text>`)
+   ,-[3:46]
+ 2 | import { Destructured } from "./Bad";
+ 3 | mount(() => <View><Destructured title="hi" />loose</View>);
+   :                                              ^^^^^
+   `----

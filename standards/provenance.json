@@ -1,0 +1,19 @@
+{
+  "fetchedAt": "2026-12-26T04:16:00+08:00",
+  "verifiedOnNshVersion": "nsh 0.11.0 (02c8f4f)",
+  "rulesCatalogSha256": "5c53b04686759900c7ad199d14813572fa4780be8a51b44efe28d88a0eaa0def",
+  "guides": {
+    "design": {
+      "url": "https://nsh.dev/zh-CN/docs/design-guides.md",
+      "pageUrl": "https://nsh.dev/zh-CN/docs/design-guides/",
+      "file": "standards/guides/design-guides.zh-CN.md",
+      "sha256": "e923236e8352b538764515f643133c3de1fec0f005f4d188f62f1cb8534e29be"
+    },
+    "coding": {
+      "url": "https://nsh.dev/zh-CN/docs/coding-guides.md",
+      "pageUrl": "https://nsh.dev/zh-CN/docs/coding-guides/",
+      "file": "standards/guides/coding-guides.zh-CN.md",
+      "sha256": "e3006e2bd67e497666f05200f498f6cc6c38a64bd01d8cb90ff246380857b4ce"
+    }
+  }
+}

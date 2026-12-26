@@ -1,0 +1,13 @@
+# 模板：不要直接把本模板里的占位路径交给 DSH。请先在仓库根目录运行 `npm run setup:dsh`
+# 自动生成当前机器可用的 dsh-bundle/cordis.patch.yml（生成文件已在 .gitignore 中忽略）。
+- insert:
+    - id: nsh-dev-guide-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: nsh-dev-guide-mcp
+        transport: stdio
+        command: __START_MCP_SH_ABSOLUTE_PATH__
+        # fast 模式包含原生构建与多个无头样例测试场景，给足单次调用超时。
+        toolCallTimeoutMs: 600000
+        startupTimeoutMs: 30000
+        failOnStartupError: true

@@ -1,0 +1,6 @@
+node_modules/
+.nsh/
+.research/
+.DS_Store
+*.log
+dsh-bundle/cordis.patch.yml
