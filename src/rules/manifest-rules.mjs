@@ -4,32 +4,31 @@ import { ts, walkSyncBody } from '../static/ts-parse.mjs'
 export function inspectThemeLightDark(themeObj) {
   if (!themeObj || typeof themeObj !== 'object') return []
   const issues = []
+  const isColorVal = (v) => typeof v === 'string' && /^\s*(#|rgb\(|hsl\(|rgba\(|hsla\()/i.test(v)
+  const stripPrefix = (k) => k.replace(/^--/, '')
 
-  // 形态 A：theme.json 的 cssVars.light / cssVars.dark（Tailwind v4 @theme 风格）
+  // 形态 A：theme.json 的 cssVars.light / cssVars.dark（官方键名不带 -- 前缀，也兼容带 -- 的写法）
   if (themeObj.cssVars && typeof themeObj.cssVars === 'object') {
     const light = themeObj.cssVars.light || {}
     const dark = themeObj.cssVars.dark || {}
+    const darkNames = new Set(Object.keys(dark).map(stripPrefix))
+    const lightNames = new Set(Object.keys(light).map(stripPrefix))
     for (const [key, val] of Object.entries(light)) {
-      if (!key.startsWith('--')) continue
-      const valStr = typeof val === 'string' ? val.trim() : ''
-      const looksColor = /^#|^rgb|^hsl/.test(valStr)
-      if (looksColor && !(key in dark)) {
+      if (isColorVal(val) && !darkNames.has(stripPrefix(key))) {
         issues.push({ token: key, missing: 'dark', source: 'cssVars' })
       }
     }
     for (const [key, val] of Object.entries(dark)) {
-      if (!key.startsWith('--')) continue
-      const valStr = typeof val === 'string' ? val.trim() : ''
-      const looksColor = /^#|^rgb|^hsl/.test(valStr)
-      if (looksColor && !(key in light)) {
+      if (isColorVal(val) && !lightNames.has(stripPrefix(key))) {
         issues.push({ token: key, missing: 'light', source: 'cssVars' })
       }
     }
   }
 
-  // 形态 B：tailwind 扩展 { colors: { up: "#..." | { light, dark } | { 500: "#..." } } }
-  if (themeObj.colors && typeof themeObj.colors === 'object') {
-    for (const [role, value] of Object.entries(themeObj.colors)) {
+  // 形态 B：tailwind 扩展 { colors: { up: "#..." | { light, dark } | { 500: "#..." } } }（或顶层 colors）
+  const colors = themeObj.colors || (themeObj.tailwind && themeObj.tailwind.colors)
+  if (colors && typeof colors === 'object') {
+    for (const [role, value] of Object.entries(colors)) {
       if (value && typeof value === 'object' && !Array.isArray(value)) {
         if (('light' in value || 'dark' in value) && !('500' in value)) {
           if (!('light' in value)) issues.push({ token: role, missing: 'light', source: 'tailwind.colors' })
@@ -39,18 +38,6 @@ export function inspectThemeLightDark(themeObj) {
     }
   }
   return issues
-}
-
-/** 纯函数：把 nsh.json 的 theme / tailwind 主题配置解析为 token 检查输入。 */
-export function collectThemeConfigs(nshJson, themeFileContent) {
-  const inputs = []
-  if (themeFileContent) {
-    try { inputs.push({ label: 'themeFile', obj: JSON.parse(themeFileContent) }) } catch { /* 非 JSON 的 TS 主题文件走 AST 简单提取或跳过 */ }
-  }
-  if (nshJson && typeof nshJson.tailwind === 'object' && nshJson.tailwind) {
-    inputs.push({ label: 'nsh.json tailwind', obj: { colors: nshJson.tailwind.colors || {} } })
-  }
-  return inputs
 }
 
 /** 纯函数：检查 fetch("https://...") 字面量域名是否声明在 capabilities.network.hosts 中。 */

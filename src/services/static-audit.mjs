@@ -14,7 +14,7 @@ import { reactivityStateRules } from '../rules/tsx-rules/reactivity-state.mjs'
 import { jsxListsPropsRules } from '../rules/tsx-rules/jsx-lists-props.mjs'
 import { stylingNamingApiRules } from '../rules/tsx-rules/styling-naming-api.mjs'
 import { rustRules, rustAllowCheck } from '../rules/rust-rules.mjs'
-import { manifestRules, inspectMotionInventory } from '../rules/manifest-rules.mjs'
+import { manifestRules, inspectMotionInventory, inspectThemeLightDark } from '../rules/manifest-rules.mjs'
 import { collectTypeDecls, resolvePropsFields } from '../static/ts-types-lite.mjs'
 import { behaviorCopyMotionRules } from '../rules/tsx-rules/behavior-copy-motion.mjs'
 import { uiGlassMiscRules } from '../rules/tsx-rules/ui-glass-misc.mjs'
@@ -152,34 +152,7 @@ const themeLightDarkRule = (units, project) => {
   if (!project.themeJsonObjects || !project.themeJsonObjects.length) return []
   const out = []
   for (const { label, obj, relPath } of project.themeJsonObjects) {
-    const issues = []
-    // cssVars.light/dark 与 tailwind.colors light/dark 结构
-    if (obj.cssVars) {
-      const l = obj.cssVars.light || {}
-      const d = obj.cssVars.dark || {}
-      for (const k of Object.keys(l)) {
-        if (!k.startsWith('--')) continue
-        const v = typeof l[k] === 'string' ? l[k] : ''
-        if (/^#|^rgb|^hsl/.test(v) && !(k in d)) issues.push({ token: k, missing: 'dark' })
-      }
-      for (const k of Object.keys(d)) {
-        if (!k.startsWith('--')) continue
-        const v = typeof d[k] === 'string' ? d[k] : ''
-        if (/^#|^rgb|^hsl/.test(v) && !(k in l)) issues.push({ token: k, missing: 'light' })
-      }
-    }
-    const colors = obj.colors || (obj.tailwind && obj.tailwind.colors)
-    if (colors && typeof colors === 'object') {
-      for (const [role, val] of Object.entries(colors)) {
-        if (val && typeof val === 'object' && !Array.isArray(val)) {
-          if (('light' in val || 'dark' in val) && !('500' in val)) {
-            if (!('light' in val)) issues.push({ token: role, missing: 'light' })
-            if (!('dark' in val)) issues.push({ token: role, missing: 'dark' })
-          }
-        }
-      }
-    }
-    for (const issue of issues) {
+    for (const issue of inspectThemeLightDark(obj)) {
       out.push({
         ruleId: 'design/tokens-light-dark',
         message: `主题颜色 token \`${issue.token}\` 缺少 ${issue.missing} 值（${label}）。自定义语义色必须同时给出浅色与深色两套值。`,
@@ -222,6 +195,7 @@ export const STATIC_DETECTORS = {
   'code/public-api-docs-complete': combineDetectors(behaviorCopyMotionRules['code/public-api-docs-complete'], rustExtraRules['code/public-api-docs-rust-part']),
   'design/motion-duration-token-and-budget': combineDetectors(behaviorCopyMotionRules['design/motion-duration-token-and-budget'], rustExtraRules['code/motion-duration-rust-part']),
   'design/motion-gesture-spring-velocity-and-tools': combineDetectors(behaviorCopyMotionRules['design/motion-gesture-spring-velocity-and-tools'], rustExtraRules['code/motion-gesture-rust-part']),
+  'code/sync-decisions-as-props': combineDetectors(behaviorCopyMotionRules['code/sync-decisions-as-props'], rustExtraRules['code/sync-decisions-rust-part']),
   ...manifestProjectRules,
   'code/tsx-unit-choice-plain-vs-persistent': staticRemainingRules['code/tsx-unit-choice-plain-vs-persistent'],
   'design/submit-inflight-and-error-near': staticRemainingRules['design/submit-inflight-and-error-near'],

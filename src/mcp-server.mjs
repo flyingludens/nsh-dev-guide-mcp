@@ -10,7 +10,7 @@ import {
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 import { MCP_TOOLS, callTool } from './services/mcp-tools.mjs'
-import { logInfo } from './infra/logger.mjs'
+import { logInfo, logError } from './infra/logger.mjs'
 
 const SERVER_INFO = { name: 'nsh-dev-guide-mcp', version: '0.1.0' }
 
@@ -75,7 +75,7 @@ const isMain = (() => {
 
 if (isMain) {
   main().catch((err) => {
-    process.stderr.write(`[nsh-dev-guide-mcp] 启动失败：${err?.stack || err}\n`)
+    logError(`启动失败：${err?.stack || err}`)
     process.exit(1)
   })
 }

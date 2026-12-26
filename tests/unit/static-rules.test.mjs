@@ -236,6 +236,8 @@ const CASES = {
     bad: [
       ['色板类与任意 hex 与 style 色值', '<View class="bg-zinc-100 bg-[#123456]"><Text style={{ color: "#ff0000" }}>x</Text></View>', {}],
       ['深色变体前缀里的色板类', '<View class="dark:bg-blue-500">x</View>', {}],
+      ['tintColor 属性直接给 hex 字面量', '<Icon tintColor="#ff0000" />', {}],
+      ['classList 对象键中的调色板类', '<View classList={{ "bg-zinc-100": true }} />', {}],
     ],
     expectedBadLine: 1,
   },
@@ -286,6 +288,7 @@ const CASES = {
     ],
     bad: [
       ['ui Props 暴露 color/borderRadius', { path: 'ui/button.tsx', text: 'export interface ButtonProps {\n  color: string;\n  borderRadius: number;\n}' }, {}],
+      ['ui 函数内联 Props 暴露视觉 prop', { path: 'ui/custom-button.tsx', text: 'export function CustomButton(props: {\n  backgroundColor: string;\n}) { return <View />; }' }, { roleHint: 'ui' }],
     ],
     expectedBadLine: 2,
   },
@@ -472,9 +475,12 @@ const CASES = {
   'design/tokens-light-dark': {
     good: [
       ['自定义色 token light 与 dark 都齐', 'const a = 1;', { themeJsonObjects: [{ label: 'theme.json', relPath: 'theme.json', obj: { cssVars: { light: { '--up': '#16a34a' }, dark: { '--up': '#22c55e' } } } }] }],
+      ['官方不带 -- 前缀键名且非颜色 token 不误报', 'const a = 1;', { themeJsonObjects: [{ label: 'theme.json', relPath: 'theme.json', obj: { cssVars: { light: { brand: '#16a34a', radius: '8px' }, dark: { brand: '#22c55e' } } } }] }],
     ],
     bad: [
       ['缺 dark 的自定义色 token', 'const a = 1;', { themeJsonObjects: [{ label: 'theme.json', relPath: 'theme.json', obj: { cssVars: { light: { '--up': '#16a34a' }, dark: {} } } }] }],
+      ['官方不带 -- 前缀键名缺 dark 也能抓出', 'const a = 1;', { themeJsonObjects: [{ label: 'theme.json', relPath: 'theme.json', obj: { cssVars: { light: { brand: '#16a34a', radius: '8px' }, dark: {} } } }] }],
+      ['tailwind colors 色值对象缺 dark 抓出', 'const a = 1;', { themeJsonObjects: [{ label: 'tailwind', relPath: 'theme.json', obj: { tailwind: { colors: { up: { light: '#111111' } } } } }] }],
     ],
     expectedBadLine: 1,
   },
@@ -661,12 +667,14 @@ Object.assign(CASES, {
     good: [
       ['popOnBack 同步 prop + onBackPress 事件通知', 'const el = <NavPage popOnBack={!dirty()} onBackPress={() => setConfirm(true)} />;', {}],
       ['普通 onPress 事件不是 bool 决策回调', 'interface ButtonProps { onPress?: () => void }', {}],
+      ['Rust 非拦截方法或静态 prop 不触发', { path: 'src/lib.rs', text: 'fn f() {\n  view().pop_on_back(!dirty());\n}' }, {}],
     ],
     bad: [
       ['Props 里 onBeforeClose 返回 boolean', 'interface DialogProps { onBeforeClose?: () => boolean }', {}],
       ['JSX 传 shouldClose 布尔返回箭头', '<CustomDialog shouldClose={() => !dirty()} />', {}],
+      ['Rust 拦截回调闭包返回 bool', { path: 'src/lib.rs', text: 'fn f() {\n  view().on_before_close(|cx| true);\n}' }, {}],
     ],
-    expectedBadLine: 1,
+    expectedBadLine: (i) => (i === 2 ? 2 : 1),
   },
 
   'design/copy-ellipsis-period-case': {
@@ -754,11 +762,13 @@ Object.assign(CASES, {
   'design/motion-gesture-spring-velocity-and-tools': {
     good: [
       ['松手 spring 带 velocity', '<View onPanEnd={(e) => x.spring(0, { velocity: e.velocity.x })} />', {}],
+      ['Rust 松手 spring 带 velocity', { path: 'src/lib.rs', text: 'fn f() {\n  view().on_pan_end(|e| animate.spring(velocity: e.velocity));\n}' }, {}],
     ],
     bad: [
       ['松手 spring 没带 velocity', '<View onPanEnd={(e) => x.spring(0)} />', {}],
+      ['Rust 手势结束 spring 没带 velocity', { path: 'src/lib.rs', text: 'fn f() {\n  view().on_pan_end(|e| animate.spring(1.0));\n}' }, {}],
     ],
-    expectedBadLine: 1,
+    expectedBadLine: (i) => (i === 1 ? 2 : 1),
   },
 
   'design/scroll-edge-fading-not-mask': {
@@ -918,9 +928,11 @@ Object.assign(CASES, {
   'design/variant-state-tokens-complete': {
     good: [
       ['ui Button 覆盖 active/focus/disabled 状态', { path: 'ui/button.tsx', text: 'export function Button(props: any) { return <buttonLike class="bg-muted active:opacity-80 focus-visible:outline-2 disabled:opacity-40" disabled={props.disabled} />; }' }, {}],
+      ['Rust ui 按钮具备 active 与 focus_visible 状态', { path: 'src/ui/my_button.rs', text: 'pub fn my_button() -> impl IntoElement {\n    button().active(|s| s.bg(1)).focus_visible()\n}' }, {}],
     ],
     bad: [
       ['ui Button 缺 active 与 focus 状态类', { path: 'ui/button.tsx', text: 'export function Button(props: any) {\n  return <Base class="bg-muted" disabled={props.disabled} />;\n}' }, {}],
+      ['Rust ui 按钮函数缺 active 与 focus_visible 状态', { path: 'src/ui/my_button.rs', text: 'pub fn my_button() -> impl IntoElement {\n    button().p_2()\n}' }, {}],
     ],
     expectedBadLine: 1,
   },
@@ -1165,6 +1177,10 @@ test('检测器测试登记表与 STATIC_DETECTORS 键集合完全相等（每�
   const keysA = Object.keys(CASES).sort()
   const keysB = Object.keys(STATIC_DETECTORS).sort()
   assert.deepEqual(keysA, keysB)
+  for (const [rid, spec] of Object.entries(CASES)) {
+    assert.ok(Array.isArray(spec.good) && spec.good.length >= 1, `${rid} 的正例数组不能为空（防循环空转假通过）`)
+    assert.ok(Array.isArray(spec.bad) && spec.bad.length >= 1, `${rid} 的反例数组不能为空（防循环空转假通过）`)
+  }
 })
 
 for (const [ruleId, spec] of Object.entries(CASES)) {
